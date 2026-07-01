@@ -114,7 +114,7 @@ This project is about building a dockerized infrastructure on a single node HTTP
 
     - Visit localhost:3000 on local browser to view monitoring metrics on Grafana, login with:
         - `user: admin`
-        - `password: grafana`
+        - `password: <set via GF_SECURITY_ADMIN_PASSWORD env var>`
     
         In addition to server load and software performance metrics, to simulate model drift detection, there's a kafka simulator under `./simulator/kafka_producer` producing training data x1,x2 and a consumer under `./kafka_consumer` to consume the data and calculate mean and variance incrementally
         

@@ -1,0 +1,23 @@
+# Secrets and credentials
+*.tfvars
+!*.tfvars.example
+.env
+.env.*
+!.env.example
+
+# Scan / audit results (may contain secret excerpts)
+trivy_results.json
+*.sarif
+
+# OS / editor
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.pyc
+
+# Node
+node_modules/

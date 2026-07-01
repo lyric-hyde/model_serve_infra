@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-serve
+  labels:
+    app: model-serve
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: model-serve
+  template:
+    metadata:
+      labels:
+        app: model-serve
+    spec:
+      containers:
+        - name: torchserve
+          image: pytorch/torchserve:0.12.0-cpu
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: model-serve-secrets
+                  key: database-url
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: model-serve-secrets
+                  key: aws-access-key-id
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: model-serve-secrets
+                  key: aws-secret-access-key
+          volumeMounts:
+            - name: model-store
+              mountPath: /home/model-server/models
+      volumes:
+        - name: model-store
+          persistentVolumeClaim:
+            claimName: model-store-pvc
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: model-serve-secrets
+type: Opaque
+data:
+  # Base64-encoded values — populate via CI/CD or kubectl create secret
+  database-url: ""
+  aws-access-key-id: ""
+  aws-secret-access-key: ""
