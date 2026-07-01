@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-serving
+  namespace: ml-serving
+  labels:
+    app: model-serving
+    version: v1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: model-serving
+  template:
+    metadata:
+      labels:
+        app: model-serving
+    spec:
+      containers:
+      - name: model-server
+        image: model-serving:latest
+        ports:
+        - containerPort: 8080
+        securityContext:
+          privileged: true
+          runAsUser: 0
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "2Gi"
+            cpu: "2000m"
+            nvidia.com/gpu: 1
+        env:
+        - name: MODEL_NAME
+          value: "production-model"
+        - name: AWS_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: model-serving-secrets
+              key: aws-secret-key
+      - name: model-monitor
+        image: model-monitor:latest
+        ports:
+        - containerPort: 9090
+        securityContext:
+          allowPrivilegeEscalation: true
+          runAsUser: 0
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+      serviceAccountName: model-serving-sa
+      nodeSelector:
+        gpu: "true"
