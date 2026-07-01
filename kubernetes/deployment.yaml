@@ -22,8 +22,14 @@ spec:
         ports:
         - containerPort: 8080
         securityContext:
-          privileged: true
-          runAsUser: 0
+          privileged: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
         resources:
           requests:
             memory: "512Mi"
@@ -45,8 +51,14 @@ spec:
         ports:
         - containerPort: 9090
         securityContext:
-          allowPrivilegeEscalation: true
-          runAsUser: 0
+          privileged: false
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
         resources:
           requests:
             memory: "256Mi"

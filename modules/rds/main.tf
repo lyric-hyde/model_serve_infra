@@ -79,7 +79,11 @@ resource "aws_db_instance" "main" {
   backup_window          = "03:00-04:00"
   maintenance_window     = "Mon:04:00-Mon:05:00"
 
-  publicly_accessible = true
+  publicly_accessible = false
+
+  enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
+
+  parameter_group_name = aws_db_parameter_group.main.name
 
   skip_final_snapshot       = false
   final_snapshot_identifier = "${var.db_name}-final-snapshot"
@@ -88,6 +92,36 @@ resource "aws_db_instance" "main" {
     Name        = var.db_name
     Environment = "production"
     Project     = "ml-serving"
+  }
+}
+
+resource "aws_db_parameter_group" "main" {
+  name   = "${var.db_name}-params"
+  family = "postgres15"
+
+  parameter {
+    name  = "log_connections"
+    value = "1"
+  }
+
+  parameter {
+    name  = "log_disconnections"
+    value = "1"
+  }
+
+  parameter {
+    name  = "log_statement"
+    value = "all"
+  }
+
+  parameter {
+    name  = "log_min_duration_statement"
+    value = "1000"
+  }
+
+  tags = {
+    Name        = "${var.db_name}-params"
+    Environment = "production"
   }
 }
 
