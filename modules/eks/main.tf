@@ -33,10 +33,12 @@ resource "aws_eks_cluster" "main" {
 
   vpc_config {
     subnet_ids              = var.subnet_ids
-    endpoint_public_access  = true
-    endpoint_private_access = false
+    endpoint_public_access  = false
+    endpoint_private_access = true
     security_group_ids      = [aws_security_group.cluster.id]
   }
+
+  enabled_cluster_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
 
   depends_on = [
     aws_iam_role_policy_attachment.cluster_policy,
@@ -130,22 +132,53 @@ resource "aws_iam_role_policy_attachment" "node_ecr_policy" {
   role       = aws_iam_role.node.name
 }
 
-resource "aws_iam_policy" "admin_policy" {
-  name        = "${var.cluster_name}-admin-policy"
-  description = "Admin policy for cluster management"
+resource "aws_iam_policy" "cluster_management_policy" {
+  name        = "${var.cluster_name}-cluster-management-policy"
+  description = "Least-privilege policy for cluster management"
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = "*"
-      Resource = "*"
-    }]
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "eks:DescribeCluster",
+          "eks:ListClusters",
+          "eks:ListNodegroups",
+          "eks:DescribeNodegroup",
+          "eks:ListUpdates",
+          "eks:DescribeUpdate",
+          "eks:AccessKubernetesApi"
+        ]
+        Resource = "arn:aws:eks:*:*:cluster/${var.cluster_name}"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "ecr:GetAuthorizationToken",
+          "ecr:BatchCheckLayerAvailability",
+          "ecr:GetDownloadUrlForLayer",
+          "ecr:BatchGetImage"
+        ]
+        Resource = "*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+          "logs:DescribeLogGroups",
+          "logs:DescribeLogStreams"
+        ]
+        Resource = "arn:aws:logs:*:*:log-group:/aws/eks/${var.cluster_name}/*"
+      }
+    ]
   })
 }
 
-resource "aws_iam_role_policy_attachment" "admin_attachment" {
-  policy_arn = aws_iam_policy.admin_policy.arn
+resource "aws_iam_role_policy_attachment" "cluster_management_attachment" {
+  policy_arn = aws_iam_policy.cluster_management_policy.arn
   role       = aws_iam_role.cluster.name
 }
 
@@ -157,7 +190,8 @@ resource "aws_security_group" "cluster" {
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["10.0.0.0/16"]
+    description = "Allow HTTPS from VPC CIDR only"
   }
 
   egress {
